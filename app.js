@@ -27,7 +27,7 @@ const cases=[
 ['Автоматизация','Контент по проектам','Собрал в собственной системе календарь, статусы производства, планирование публикаций и отчёты для разных клиентов.','Кава СММ'],
 ['События','Maybe Day','Вместе с MAYBE собрали 21 гостя. Координировал партнёров, вёл вечер и играл диджейский сет. Для четырёх розыгрышей подготовил пульт и графику.','Модный вечер'],
 ['События','День рождения бара','К 12 декабря 2026 года подготовил 47 экранов для «Ясной». Выставка, дегустация и 50 конвертов сменялись заставкой караоке по расписанию.','Программа экранов'],
-['События','Новогодние вечера Flame','Согласовал выходы артистов и розыгрыши, написал детектив с уликами для гостей. Для телевизоров разработал показ меню, афиш и промокодов.','Ведение и Кава ТВ'],
+['События','Новогодние вечера Flame','Согласовал выходы артистов и розыгрыши, написал детектив с уликами для гостей. Для телевизоров разработал показ меню, афиш и промокодов.','Ведение и Bar TV OS'],
 ['Креативы','МурМилка','Показал на видео дорогу от входа в торговые ряды до прилавка Г-10. Подготовил ролики о камамбере, ассортименте и подарочных наборах.','Видео и навигация'],
 ['Креативы','Импорт автомобилей','Для AUTOCOST подготовил три варианта совместной рекламы с автомойкой и афишу для коллаборации со спортивным клубом.','Партнёрская реклама'],
 ['Креативы','Бамбиниум','Собрал для двух соцсетей семь видео и шесть фотокомпозиций о занятиях. Оформил расписания и материалы с персонажем детского сада.','13 материалов'],
@@ -43,17 +43,88 @@ function service(i){active('.choice',i);$('#items').replaceChildren();groups[i][
 const b=document.createElement('button');b.className='service';b.innerHTML='<b>'+name+'</b><span>'+desc+'</span><i>↗</i>';
 b.onclick=()=>{$('#more').innerHTML='<small>'+groups[i][0]+'</small><h3>'+name+'</h3><p>'+desc+'</p><p>'+body+'</p>'+(url?'<p><a id="example" href="'+url+'">'+caption+' ↗</a></p>':'')+'<a class="btn" href="mailto:juri.kava@yandex.ru?subject='+encodeURIComponent(name)+'">Обсудить по почте ↗</a>';if(url)$('#example').onclick=()=>$('#detail').close();$('#detail').showModal()};$('#items').append(b)})}
 groups.forEach(([n,d,icon],i)=>{let b=document.createElement('button');b.className='choice';b.innerHTML='<span class="head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon+'"/></svg><span>↘</span></span><span><b>'+n+'</b><em>'+d+'</em></span>';b.onclick=()=>service(i);$('.choices').append(b)});service(0);
-const options=['Все проекты',...new Set(cases.map(c=>c[0]))];options.forEach(o=>$('#filter').add(new Option(o,o)));
-function render(){const a=cases.filter(x=>!$('#filter').selectedIndex||x[0]===$('#filter').value);$('#list').replaceChildren();$('#list').scrollTo(0,0);
-function choose(j){active('#list button',j);let [cat,title,p,type,url]=a[j];$('#counter').textContent=(j+1)+' / '+a.length;$('.story').innerHTML='<small>'+type+'</small><h3>'+title+'</h3><p>'+p+'</p>'+(url?'<a href="'+url+'">Смотреть ролики ↗</a>':title.includes('Flame')?'<a href="#tv">Показ Bar TV OS ↑</a>':'')+'<button id="forward">Следующий проект →</button>';$('#forward').onclick=()=>{let n=(j+1)%a.length;choose(n);all('#list button')[n].scrollIntoView({block:'nearest',inline:'nearest'})};}
-a.forEach((c,j)=>{let b=document.createElement('button');b.textContent=c[1];b.onclick=()=>choose(j);$('#list').append(b)});choose(0)}
-$('#filter').onchange=render;render();
+const media=$('#media'),content=$('#content'),detail=$('#detail'),spot=$('#spot video'),tv=$('#tv');
+const pic=n=>n.startsWith('flame-0')?'portfolio/'+n+'.webp':'media/'+n+'.webp',movies=[
+['birthday','День рождения «На Ясной»','00:36 · со звуком'],
+['menu','Новинки меню','00:12'],
+['route','Путь до «МурМилки»','00:46'],
+['ether','Эфир Maybe Day','00:24 · фрагмент'],
+['cheese','От входа до прилавка','00:11'],
+['newyear','Открытие Flame','00:06']];
+let channel=0,position=0,bar=null,loading,clock,playing=false;
+const channelData=[
+[['may','Maybe Day'],['disco','Танцпол'],['rose','Дресс-код'],['camera','Фотозона']],
+[],
+[[2,'Живой вокал'],[5,'Банкеты'],[6,'Фотозона'],[7,'Новогоднее шоу']].map(([n,t])=>['flame-'+n,t])];
+function loadBar(){if(!loading)loading=new Promise((resolve,reject)=>{let script=document.createElement('script');script.src='bar.js';script.onload=()=>{try{bar=buildBar($('#board'));channelData[1]=bar.mixed;bar.mixed.forEach((s,i)=>$('#scene').add(new Option((i+1)+' · '+s.t,i)));resolve()}catch(e){reject(e)}};script.onerror=reject;document.head.append(script)});return loading}
+function run(){clearInterval(clock);$('#pause').textContent=playing?'Ⅱ':'▶';$('#pause').setAttribute('aria-label',playing?'Пауза':'Воспроизвести');if(playing&&!document.hidden)clock=setInterval(()=>step(1),12000)}
+function step(d){let arr=channelData[channel];if(!arr.length)return;position=(position+d+arr.length)%arr.length;let s=arr[position];$('#board').hidden=channel!==1;$('#screen').hidden=channel===1;$('#barTools').hidden=channel!==1;
+if(channel===1){bar.draw(s);$('#scene').value=position;$('#tvtitle').textContent='Гастробар «На Ясной»'}
+else{$('#screen img').src=pic(s[0]);$('#screen img').alt=s[1];$('#tvtitle').textContent=channel===0?'Maybe Day':'Restobar Flame'}
+$('#num').textContent=(position+1)+' / '+arr.length;active('#sources button',channel);run()}
+async function tune(i,start=0){if(i===3)return quiz(0);if(i===1&&!bar){$('#tvtitle').textContent='Загружаю эфир…';try{await loadBar()}catch{$('#tvtitle').textContent='Эфир недоступен';loading=null;return}}channel=i;position=start;playing=false;step(0)}
+all('[data-channel]').forEach((b,i)=>b.onclick=()=>tune(i));$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#pause').onclick=()=>{playing=!playing;run()};$('#scene').onchange=e=>tune(1,+e.target.value);
+all('[data-jump]').forEach(b=>b.onclick=()=>tune(1,({envelope:1,photo:3,halloumi:11,karaoke:43})[b.dataset.jump]));
+function toTV(i,pos){if(detail.open)detail.close();tune(i,pos);tv.scrollIntoView({block:'center'})}
+$('#gotoY').onclick=()=>toTV(1,1);$('#expand').onclick=async()=>{if(document.fullscreenElement)return document.exitFullscreen();if(tv.classList.contains('large'))return tv.classList.remove('large');try{await tv.requestFullscreen()}catch{tv.classList.add('large')}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tv.classList.remove('large');if($('dialog[open]')||!(document.fullscreenElement||tv.classList.contains('large')||tv.contains(e.target)))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+document.addEventListener('visibilitychange',run);step(0);
+for(let n=2;n<8;n++)movies.push(['flame-0'+n,'Flame / 0'+n,'Кава Буффи']);
+let resume=false;
+function pop(html){if(!media.open){resume=!spot.paused;spot.pause();media.showModal()}content.innerHTML=html;media.scrollTop=0}
+media.onclose=()=>{content.replaceChildren();if(resume)spot.play().catch(()=>{})};
+function film(i){let [file,title,time]=movies[i];if(i>=6){pop('<video controls autoplay playsinline src="https://buffikava.vercel.app/portfolio/'+file+'.mp4" poster="'+pic(file)+'"></video><p><a href="https://buffikava.vercel.app/#works">Кава Буффи · '+title+' ↗</a></p>');return}pop('<video controls autoplay playsinline '+(file==='ether'?'class="wide"':'')+' src="media/'+file+'.mp4" poster="'+pic(file)+'"></video><p>'+title+' · '+(i===0?time:time+' · без звука')+'</p>')}
+$('#headline').onclick=()=>film(0);
+function toggleSpot(){let b=$('#spotplay');b.textContent=spot.paused?'▶':'Ⅱ';b.setAttribute('aria-label',spot.paused?'Включить видео':'Пауза видео')}
+spot.onplay=spot.onpause=toggleSpot;if(matchMedia('(prefers-reduced-motion: reduce)').matches){spot.autoplay=false;spot.pause()}toggleSpot();$('#spotplay').onclick=()=>spot.paused?spot.play():spot.pause();
+movies.forEach(([file,title,time],i)=>{let b=document.createElement('button');b.className='clip';b.innerHTML='<img loading="lazy" src="'+pic(file)+'" alt=""><span><small>'+time+'</small>'+title+'</span>';b.onclick=()=>film(i);$('#movies').append(b)});
+for(const [id,d] of [['left',-1],['right',1]])$('#'+id).onclick=()=>$('#movies').scrollBy({left:d*($('.clip').offsetWidth+16),behavior:'smooth'});
+function quiz(group,n=0){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});tv.classList.remove('large');
+let [q,a,comment,x,y]=packs[group][n],labels=['Правда или ложь','Угадай фильм','Флаги','Что ответишь?'],choices=[['Правда','Ложь'],[x,y],['Красный','Зелёный'],['Ответ ведущего']][group];
+pop('<div class="quiz"><div class="playtabs">'+labels.map(t=>'<button>'+t+'</button>').join('')+'</div><h3>'+q+'</h3><div class="meta">Maybe Day　/　'+(n+1)+' из '+packs[group].length+'</div><div class="page">'+choices.map(t=>'<button>'+t+'</button>').join('')+'</div><div id="reply" aria-live="polite"></div></div>');
+active('.playtabs button',group);all('.playtabs button').forEach((b,i)=>b.onclick=()=>quiz(i));all('.quiz .page button').forEach((b,i)=>b.onclick=()=>{
+let answer=group===0?(choices[i]===a):group===1?(+a[0]===i+1):null;
+all('.quiz .page button').forEach(k=>k.disabled=true);$('#reply').innerHTML='<p><b>'+(answer===null?'':answer?'Верно. ':'Ответ: ')+a+'</b></p><p>'+comment+'</p><button class="btn">'+(n===packs[group].length-1?'Следующая игра':'Дальше')+' →</button>';$('#reply button').onclick=()=>n===packs[group].length-1?quiz((group+1)%4):quiz(group,n+1);
+})}
+$('#play').onclick=()=>quiz(0);$('#ar').onclick=()=>location.assign('https://gastrobar-audit.vercel.app/ar/');
+cases[0][2]='В рекламе кофейни было видно, сколько людей открыли публикацию. Сколько дошли до стойки, оставалось неизвестным. В план на 30 дней я заложил отдельный код для каждой площадки и учёт визитов на кассе.';
+cases[5][2]='На один вечер гастробар стал примерочной, фотостудией и танцполом. Мы с MAYBE собрали 21 гостя. Я вёл программу, координировал партнёров и собрал пульт, на котором ведущий видит ответ раньше зала.';
+cases[6][2]='Днём гости узнавали улицы Сергиева Посада на 30 фотографиях и пробовали сыры. Вечером экран переключался на караоке. В программе 47 позиций, включая меню и розыгрыш 50 конвертов.';
+cases.push(['События','Кава МС','От первого знакомства с залом до танцев. В портфолио есть фрагменты свадьбы, корпоратива и работы с гостями.','Ведущий и диджей','https://kavamc.vercel.app/']);
+const assets=[
+['Цена визита','Кофе Вафли · Аудит','test'],
+['night','Афиша','win:Сертификат','v6','v7','https://flame-peach-six.vercel.app/|Сайт ресторана'],
+['shrimp','Креветки гриль','https://gastrobar-audit.vercel.app/ar/|Посмотреть блюдо в 3D','y'],
+['water','Визуал проекта','delivery'],
+['План публикаций','От идеи до отчёта','planning'],
+['may','Афиша на экране','poster:Вертикальная афиша','game','v3','m'],
+['letter','Конверт','view:Интерьер бара','food:Кухня','invite:Афиша розыгрыша','wall:Карта выставки','mic:Афиша караоке','v0','v1','y'],
+['flame-7','Заставка','win:Сертификат','night:Афиша','f','v5'],
+['gift','Подарочный набор','v2','v4','milk'],
+['auto','Макет футболок'],
+['schedule','Расписание группы'],
+['land','Карточка для Авито'],
+['club','Афиши','brand:Фирменный стиль','https://budem-znakomy.vercel.app/|Открыть сайт'],
+['МЕСТО','Выбор ячейки','https://mesto-storage-aleksandrov.vercel.app/|Смотреть сайт'],
+['Смета события','Команда и расходы','budget'],
+['Студия Радио','8 каналов','https://studia-radio.vercel.app/|Открыть радио'],
+['flame-02','Обложка ролика','v6','v7','v8','v9','v10','v11'],
+['hand','Игровое поле','deck:Вариант раскладки'],
+['concert','Афиша','v0']];
+const order=[5,6,8,2,7,0,9,12,17,3,4,16,1,11,10,13,14,15,18];
+const toolsList={game:['Сыграть',()=>quiz(0)],y:['Эфир бара',()=>toTV(1,0)],m:['Экраны Maybe Day',()=>toTV(0,0)],milk:['Дегустация',()=>toTV(1,11)],f:['Экраны Flame',()=>toTV(2,0)]};
+const samples={
+test:['Как сравнить площадки','Одинаковое предложение, разные коды. Пример на условных цифрах.','Площадка А · 5 000 ₽ / 20 визитов = 250 ₽ за визит','Площадка Б · 3 000 ₽ / 6 визитов = 500 ₽ за визит','На второй площадке дешевле публикация. На первой вдвое дешевле один визит.'],
+delivery:['Маршрут водителя','Демонстрация на условных адресах','01 · Центральная, 1 → 2 бутыли · Оплата картой','02 · Парковая, 5 → 1 бутыль · Наличные','После отметки об оплате точка переходит в историю.'],
+planning:['Как проходит один ролик','Пример процесса для «МурМилки»','Задача · Показать дорогу до прилавка Г-10','Съёмка · Вход, центральный ряд, ориентир справа','Монтаж · Подписи к поворотам, обложка, вертикальная версия','Публикация · Согласование, выбор площадок и даты, проверка выхода'],
+budget:['Смета вечера','Пример структуры на условных цифрах','Ведение · 18 000 ₽','Видео · 25 000 ₽','Звук площадки · 0 ₽','Итого · 43 000 ₽ до дополнительных расходов']};
+const covers=new Set(['Цена визита','План публикаций','МЕСТО','Смета события','Студия Радио']);
+function project(i){
+let [cat,title,desc,type,url]=cases[i],[cover,label,...rest]=assets[i];$('#more').innerHTML='<small>'+type+'</small><h3>'+title+'</h3><p>'+desc+'</p><div class="resources"></div><div class="page"><button aria-label="Предыдущий проект">←</button><span>Другие проекты</span><button aria-label="Следующий проект">→</button></div>';
+let resources=$('.resources');if(!covers.has(cover))rest.unshift(cover+':'+label);if(url)rest.push(url+'|Открыть портфолио');
+rest.forEach(k=>{let b;if(k.startsWith('https://')){b=document.createElement('a');let [href,t]=k.split('|');b.href=href;b.textContent=t+' ↗'}else{b=document.createElement('button');if(toolsList[k]){[b.textContent,b.onclick]=toolsList[k]}else if(samples[k]){b.textContent='Пример разбора';b.onclick=()=>pop('<article class="sample"><small>Иллюстрация к проекту</small><h3>'+samples[k][0]+'</h3>'+samples[k].slice(1).map(l=>'<p>'+l+'</p>').join('')+'</article>')}else if(/^v\d+$/.test(k)){let n=+k.slice(1);b.textContent='▶ '+movies[n][1];b.onclick=()=>film(n)}else{let [file,t]=k.split(':');b.textContent=t+' ↗';b.onclick=()=>pop('<img src="'+pic(file)+'" alt="'+t+'"><p>'+t+'</p>')}}resources.append(b)});
+all('#detail .page button').forEach((b,j)=>b.onclick=()=>project(order[(order.indexOf(i)+order.length+(j?1:-1))%order.length]));if(!detail.open)detail.showModal();detail.scrollTop=0}
+const cats=['Все',...new Set(cases.map(c=>c[0]))];
+function filter(i){active('#filters button',i);$('#gallery').replaceChildren();for(let j of order){let [cat,title,desc,type]=cases[j];if(i&&cat!==cats[i])continue;let [key,caption]=assets[j];let b=document.createElement('button');b.className='project';b.innerHTML='<span class="cover">'+(covers.has(key)?'<span class="type"><small>'+caption+'</small><strong>'+key+'</strong><i></i><i></i><i></i></span>':'<img loading="lazy" src="'+pic(key)+'" alt="'+caption+'">')+'</span><b>'+title+' ↗</b><span class="sub">'+type+'</span>';b.onclick=()=>project(j);$('#gallery').append(b)}$('#amount').textContent=$('#gallery').children.length}
+cats.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>filter(i);$('#filters').append(b)});filter(0);
 all('[data-open]').forEach(b=>b.onclick=()=>$('#'+b.dataset.open).showModal());all('.x').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-const slides=[[2,'Живой вокал и диджейские сеты'],[5,'Банкеты в двух залах'],[6,'Новогодняя фотозона'],[7,'Новогоднее шоу «Зал против зала»']];
-let index=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,timer;
-slides.forEach(([n,label],i)=>{let b=document.createElement('button');b.setAttribute('aria-label',label);b.onclick=()=>show(i);$('.rail').append(b)});
-function run(){clearInterval(timer);$('#pause').textContent=playing?'Ⅱ':'▶';$('#pause').setAttribute('aria-label',playing?'Пауза':'Воспроизвести');if(playing&&!document.hidden)timer=setInterval(()=>show(index+1),Number($('#interval').value)*1000)}
-function show(n){index=(n+slides.length)%slides.length;$('#image').src='flame-'+slides[index][0]+'.webp';$('#image').alt=slides[index][1]+' · Flame';active('.rail button',index);run()}
-$('#prev').onclick=()=>show(index-1);$('#next').onclick=()=>show(index+1);$('#pause').onclick=()=>{playing=!playing;run()};$('#interval').onchange=run;document.addEventListener('visibilitychange',run);show(0);
-const tv=$('#tv');$('#enlarge').onclick=async()=>{if(document.fullscreenElement)return document.exitFullscreen();if(tv.classList.contains('large'))return tv.classList.remove('large');try{await tv.requestFullscreen()}catch{tv.classList.add('large')}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')tv.classList.remove('large');if(e.target.tagName==='SELECT'||!(document.fullscreenElement||tv.classList.contains('large')||tv.contains(e.target)))return;if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1)});
